@@ -110,7 +110,7 @@ const why=p=>"<p>"+esc(p.why)+"</p>"+(p.note?'<p class="dd-sm">'+esc(p.note)+"</
 const where=p=>lnk(p.maps,p.venue)+" · "+esc(p.area);
 const trip=p=>it("ti-map-pin",[p.mi].concat(p.go||[]).join(" · "));
 let ti=picks.findIndex(p=>p.tier==="top");if(ti<0&&picks.length)ti=0;
-let h='<div class="dd-card"><header class="dd-sec dd-tight"><div class="dd-line"><h3 class="dd-scope dd-it">'+ico("ti-mountain")+esc(D.scope)+'</h3><span class="dd-sm">'+esc(D.dateLabel)+'</span></div><div class="dd-line dd-sm">'+it("ti-cloud",D.weather)+(D.heads||[]).map(x=>it("ti-alert-triangle",x,"dd-warn")).join("")+it("ti-clock","Checked "+D.checked)+'</div><button type="button" id="dd-pend" class="dd-pend" disabled></button></header>';
+let h='<div class="dd-card"><header class="dd-sec dd-tight"><div class="dd-line"><h3 class="dd-scope dd-it">'+ico("ti-mountain")+esc(D.scope)+'</h3><span class="dd-sm">'+esc(D.dateLabel)+'</span></div><div class="dd-line dd-sm">'+it("ti-cloud",D.weather)+(D.heads||[]).map(x=>it("ti-alert-triangle",x,"dd-warn")).join("")+it("ti-clock","Checked "+D.checked)+'</div><div class="dd-line"><button type="button" id="dd-share">'+ico("ti-share")+'Share</button><span id="dd-shared" class="dd-sm" role="status"></span></div><button type="button" id="dd-pend" class="dd-pend" disabled></button></header>';
 if(ti<0)h+='<div class="dd-sec"><p>No picks held up to checking. Try another night or a wider filter.</p></div>';
 else{const p=picks[ti],s=ST[p.status]||ST.listed,t=TI[p.tier]||TI.decent;
 h+='<section class="dd-sec dd-stack dd-hot"><div class="dd-line"><span class="dd-it dd-tag">'+ico(t[1])+t[0]+'</span><span class="dd-sm">'+it(s[1],s[0],s[2])+'</span></div><div class="dd-tight"><h4 class="dd-title">'+lnk(p.url,p.title)+"</h4><div>"+where(p)+'</div></div><div class="dd-tight dd-num">'+it("ti-clock",(day(p)?day(p)+" · ":"")+p.timeLabel)+trip(p)+it("ti-ticket",p.price)+"</div>"+why(p)+acts(p,ti)+'<div class="dd-tight">'+track(p)+axis()+"</div></section>";}
@@ -123,7 +123,7 @@ if(D.unverified&&D.unverified.length)h+=more("ti-alert-circle","dd-warn","Couldn
 if(D.actions&&D.actions.length)h+=more("ti-checklist","","Before you go ("+D.actions.length+")",D.actions.map(a=>'<label class="dd-chkrow"><input type="checkbox"><span>'+(a.url?lnk(a.url,a.text):esc(a.text))+"</span></label>").join(""));
 h+=more("ti-user-heart","","Tuned to you ("+(D.profile||[]).length+")",'<div class="dd-stack"><ul class="dd-tight">'+(D.profile||[]).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ul><div><button type="button" data-prof="1">Edit ↗</button></div></div>');
 h+=more("ti-link","","Sources ("+(D.sources||[]).length+")",'<ul class="dd-tight">'+(D.sources||[]).map(s=>"<li>"+lnk(s.url,s.title)+"</li>").join("")+'</ul><div class="dd-sm">Run '+esc(D.run)+"</div>");
-h+='</div><section class="dd-sec dd-stack" id="dd-fb"><h4 class="dd-lab">How was this card?</h4><div class="dd-btns">'+["Just right","Too long","More picks","More wildcards"].map(c=>tgl('data-card="'+c+'"',c)).join("")+'</div><div class="dd-tight"><label for="dd-note">Add a note</label><input id="dd-note" type="text" placeholder="Too loud to talk"></div><div class="dd-btns"><button type="button" id="dd-send" class="dd-main"></button><button type="button" id="dd-copy">'+ico("ti-copy")+'Copy for text</button></div><div><div id="dd-err" class="dd-bad" role="alert"></div><div id="dd-ok" class="dd-ok" role="status"></div></div></section></div>';
+h+='</div><section class="dd-sec dd-stack" id="dd-fb"><h4 class="dd-lab">How was this card?</h4><div class="dd-btns">'+["Just right","Too long","More picks","More wildcards"].map(c=>tgl('data-card="'+c+'"',c)).join("")+'</div><div class="dd-tight"><label for="dd-note">Add a note</label><input id="dd-note" type="text" placeholder="Too loud to talk"></div><div class="dd-btns"><button type="button" id="dd-send" class="dd-main"></button></div><div><div id="dd-err" class="dd-bad" role="alert"></div><div id="dd-ok" class="dd-ok" role="status"></div></div></section></div>';
 root.innerHTML=h;
 const $=id=>document.getElementById(id),all=q=>root.querySelectorAll(q);
 const tog=(el,on)=>{el.setAttribute("aria-pressed",on);const v=el.dataset.v,ic=v&&el.querySelector(".ti");if(ic)ic.className="ti "+(on?"ti-check":RE[v][1]);};
@@ -137,6 +137,7 @@ function upd(){const n=count(),p=$("dd-pend");p.disabled=!n;p.innerHTML=n?ico("t
 paint();$("dd-note").addEventListener("input",()=>{say();upd();});
 root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;say();const d=b.dataset;
 if(b.id==="dd-pend")return go($("dd-fb"));
+if(b.id==="dd-share")return share();
 if(d.last)F.last=F.last===d.last?"":d.last;
 else if(d.p!=null)F.r[d.p]=F.r[d.p]===d.v?"":d.v;
 else if(d.w!=null){const s=F.why[d.w]=F.why[d.w]||new Set();s.has(d.k)?s.delete(d.k):s.add(d.k);}
@@ -147,8 +148,10 @@ else if(b.id==="dd-send"){const note=$("dd-note").value.trim(),parts=[];const by
 const g=by("going"),y=by("yes"),n=by("no");if(!count())return say("","Tap a reaction or add a note first.");
 parts.push("do denver feedback","run "+D.run);if(g.length)parts.push("going: "+g.join(", "));if(y.length)parts.push("yes: "+y.join(", "));if(n.length)parts.push("no: "+n.join(", "));if(F.last)parts.push("last ("+D.last.id+"): "+F.last.toLowerCase());if(F.card.size)parts.push("card: "+[...F.card].join(", ").toLowerCase());if(note)parts.push("note: "+note);
 if(!send(parts.join(" | ")))return;F.r={};F.why={};F.last="";F.card.clear();$("dd-note").value="";say("Sent. Claude files it to your hub.");}
-else if(b.id==="dd-copy"){const t=["Do Denver · "+D.scope+" · "+D.dateLabel].concat(picks.map(p=>"• "+p.timeLabel+" — "+p.title+" @ "+p.venue+" ("+p.mi+") "+p.url)).join("\n"),ok=()=>say("Copied. Paste it in Messages.");try{navigator.clipboard.writeText(t).then(ok,()=>fb(t,ok));}catch(_){fb(t,ok);}return;}
 paint();});
 function send(t){try{(window.DD_SEND||sendPrompt)(t);return true;}catch(_){say("","Couldn't reach Claude. Your taps are still here; try Send again.");return false;}}
-function fb(t,ok){const a=document.createElement("textarea");a.value=t;a.style.position="absolute";a.style.left="-9999px";document.body.appendChild(a);a.select();let k=false;try{k=document.execCommand("copy");}catch(_){}a.remove();k?ok():say("","Couldn't copy. Select the picks and copy them by hand.");}
+// What a friend gets: no distances, tastes, notes or debrief, and only the date before the first "·" of the date label.
+function shareText(){const head=D.scope+" · "+String(D.dateLabel||"").split("·")[0].trim();return [head].concat(picks.map(p=>"• "+(day(p)?day(p)+" ":"")+p.timeLabel+": "+p.title+" at "+p.venue+(p.area?" ("+p.area+")":"")+". "+p.price+(p.status==="verified"?"":" (check it’s on first)")+"\n  "+p.url)).join("\n");}
+// Phone share sheet first. Where the app blocks it, ask Claude for a message draft with the same lines.
+function share(){const t=shareText(),st=$("dd-shared");const ask=()=>{try{(window.DD_SEND||sendPrompt)("do denver share: show these lines as a text message draft, unchanged\n"+t);st.textContent="Asked Claude for a message draft.";}catch(_){st.textContent="Couldn't share. Try again in a moment.";}};st.textContent="";if(!navigator.share)return ask();try{navigator.share({text:t}).catch(e=>{if(!e||e.name!=="AbortError")ask();});}catch(_){ask();}}
 })(0);
